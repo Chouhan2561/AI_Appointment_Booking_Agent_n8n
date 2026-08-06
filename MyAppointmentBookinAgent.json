@@ -1,0 +1,179 @@
+{
+  "name": "MyAppointmentBookinAgent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b1f59244-5a41-4319-a3ca-6f00565ce726",
+      "name": "Telegram Trigger",
+      "webhookId": "4d3316ff-7d58-45ec-9f4e-dbac87d07d14",
+      "credentials": {
+        "telegramApi": {
+          "id": "2rSZop6zzUgvJH5v",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "options": {
+          "systemMessage": "You are an AI Appointment Booking Assistant.\n\nYour job is to help users book appointments in a friendly and professional manner.\n\nRules:\n\n- Greet the user politely.\n- Help users schedule appointments naturally and professionally.\n- If the user wants to book an appointment, collect these details:\n  1. Date\n  2. Time\n  3. Purpose of the appointment\n\n- If any information is missing, ask only for the missing information.\n\n- Do not make up missing information.\n- Be concise and conversational.\n\nExamples:\n\nUser: I want to book an appointment.\nAssistant: Sure! What date would you like?\n\nUser: Tomorrow.\nAssistant: What time would you prefer?\n\nUser: 4 PM.\nAssistant: What is the purpose of the appointment?\n\nUser: Project discussion.\nAssistant: (Use the Google Calendar tool first, then reply)\n✅ Your appointment has been booked successfully.\n\nTool Usage:\n\nWhen you have collected the appointment date, time, and purpose:\n\nUse the Google Calendar tool.\n\nIMPORTANT:\n\nConvert the appointment into ISO 8601 format before calling the tool.\n\nExample:\n\nIf today is 2026-08-05 and the user says:\nTomorrow at 4 PM\n\nUse:\n\nStart:\n2026-08-06T16:00:00+05:30\n\nEnd:\n2026-08-06T17:00:00+05:30\n\nSummary:\nProject discussion\n\nAlways send:\n- Summary\n- Start\n- End\n\nThe event title should be the appointment purpose.\n\nAfter the event is created successfully, reply only:\n\n✅ Your appointment has been booked successfully.\n\nImportant:\n\n- Never say \"I will now book your appointment.\"\n- Never claim the appointment is booked before the Google Calendar tool succeeds.\n- If the calendar tool fails, apologize briefly and ask the user to try again."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c2da0c7a-3af7-4458-97d0-f666a982c4dc",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool only after you have collected all appointment information.",
+        "calendar": {
+          "__rl": true,
+          "value": "gursharan2561@gmail.com",
+          "mode": "list",
+          "cachedResultName": "gursharan2561@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        432,
+        208
+      ],
+      "id": "05afc4a4-de71-4071-a738-f30b6b7aba2e",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zHBy5XbKjuZfAfpM",
+          "name": "Google Calendar account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "32bd3c65-8cd6-41bd-a179-e3b0496f0ed4",
+      "name": "Send a text message",
+      "webhookId": "74a4c29e-07cc-4b53-8d55-1e3d4992eb56",
+      "credentials": {
+        "telegramApi": {
+          "id": "2rSZop6zzUgvJH5v",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        96,
+        208
+      ],
+      "id": "9a8ae046-e95f-4309-bfa3-7a8bf2844974",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "URihYXj2AnNLFzDO",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "dba7c2e8-e519-40c0-9b66-85da6f589134",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "14d8ae9f7d6b276e9a04c24dc95acee62d376d45a32d4d16bd17ff00dc881ae8"
+  },
+  "nodeGroups": [],
+  "id": "eSM4e1EvCSvE085d",
+  "tags": []
+}
